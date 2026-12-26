@@ -11,9 +11,9 @@ import java.util.function.Supplier;
 /** Fabric registers objects right away, so the supplier just returns the registered value. */
 final class FabricRegistrar implements Registrar {
     @Override
-    @SuppressWarnings({"unchecked", "rawtypes"})
+    @SuppressWarnings("unchecked")
     public <R, T extends R> Supplier<T> register(ResourceKey<Registry<R>> registry, String name, Supplier<T> factory) {
-        Registry<R> target = (Registry<R>) BuiltInRegistries.REGISTRY.getValueOrThrow((ResourceKey) registry);
+        Registry<R> target = (Registry<R>) BuiltInRegistries.REGISTRY.get(registry.location());
         T value = Registry.register(target, ModContent.id(name), factory.get());
         return () -> value;
     }

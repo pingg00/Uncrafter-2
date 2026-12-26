@@ -1,9 +1,5 @@
 # Changelog
 
-## 1.7.0 - Minecraft 1.21.11
-
-- Port of 1.7.0 to Minecraft 1.21.11 for NeoForge and Fabric. JEI integration is not available yet.
-
 ## 1.7.0 - Minecraft 1.21.1
 
 - Recipe panel: items with several recipes or interchangeable materials let the player choose what to get back.

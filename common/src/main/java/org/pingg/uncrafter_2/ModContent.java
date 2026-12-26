@@ -1,8 +1,7 @@
 package org.pingg.uncrafter_2;
 
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.ContainerLevelAccess;
@@ -38,16 +37,8 @@ public final class ModContent {
 
     private ModContent() {}
 
-    public static Identifier id(String path) {
-        return Identifier.fromNamespaceAndPath(MOD_ID, path);
-    }
-
-    private static BlockBehaviour.Properties block(String name) {
-        return BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id(name)));
-    }
-
-    private static Item.Properties item(String name) {
-        return new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id(name))).useBlockDescriptionPrefix();
+    public static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
     }
 
     public static UncrafterConfig config() {
@@ -58,14 +49,14 @@ public final class ModContent {
         config = loaderConfig;
 
         UNCRAFTER_BLOCK = registrar.register(Registries.BLOCK, "uncrafter", () -> new UnCrafterBlock(
-                block("uncrafter").mapColor(MapColor.COLOR_ORANGE).strength(3.5f, 6.0f).sound(METAL_ANVIL)));
+                BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.5f, 6.0f).sound(METAL_ANVIL)));
         UNCRAFTER_UPGRADED_BLOCK = registrar.register(Registries.BLOCK, "uncrafter_upgraded", () -> new UpgradedUnCrafterBlock(
-                block("uncrafter_upgraded").mapColor(MapColor.COLOR_PURPLE).strength(5.0f, 6.0f).sound(METAL_ANVIL_HEAVY)));
+                BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(5.0f, 6.0f).sound(METAL_ANVIL_HEAVY)));
 
         UNCRAFTER_ITEM = registrar.register(Registries.ITEM, "uncrafter",
-                () -> new UnCrafterBlockItem(UNCRAFTER_BLOCK.get(), item("uncrafter"), 1));
+                () -> new UnCrafterBlockItem(UNCRAFTER_BLOCK.get(), new Item.Properties(), 1));
         UNCRAFTER_UPGRADED_ITEM = registrar.register(Registries.ITEM, "uncrafter_upgraded",
-                () -> new UnCrafterBlockItem(UNCRAFTER_UPGRADED_BLOCK.get(), item("uncrafter_upgraded"), 3));
+                () -> new UnCrafterBlockItem(UNCRAFTER_UPGRADED_BLOCK.get(), new Item.Properties(), 3));
 
         UNCRAFTER_MENU = registrar.register(Registries.MENU, "uncrafter", () -> new MenuType<>(
                 (id, inv) -> new UnCrafterMenu(UNCRAFTER_MENU.get(), id, inv, ContainerLevelAccess.NULL, 1),

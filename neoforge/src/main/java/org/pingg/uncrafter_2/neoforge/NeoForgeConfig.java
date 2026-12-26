@@ -1,6 +1,6 @@
 package org.pingg.uncrafter_2.neoforge;
 
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import org.pingg.uncrafter_2.platform.UncrafterConfig;
 
@@ -31,7 +31,7 @@ public final class NeoForgeConfig implements UncrafterConfig {
     private static final ModConfigSpec.ConfigValue<List<? extends String>> BLACKLIST = BUILDER
             .comment("Item ids that can never be uncrafted, for example [\"minecraft:tnt\"].")
             .defineListAllowEmpty("blacklist", List.of(), () -> "minecraft:air",
-                    o -> o instanceof String s && Identifier.tryParse(s) != null);
+                    o -> o instanceof String s && ResourceLocation.tryParse(s) != null);
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 

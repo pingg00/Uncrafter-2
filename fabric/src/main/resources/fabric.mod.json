@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "A block that breaks crafted items back into their ingredients, with a recipe picker.",
+  "authors": ["pingg"],
+  "license": "${mod_license}",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["org.pingg.uncrafter_2.fabric.UncrafterFabric"],
+    "client": ["org.pingg.uncrafter_2.fabric.UncrafterFabricClient"],
+    "jei_mod_plugin": ["org.pingg.uncrafter_2.jei.UncrafterJeiPlugin"]
+  },
+  "depends": {
+    "fabricloader": ">=${fabric_loader_version}",
+    "fabric-api": "*",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=21"
+  },
+  "suggests": {
+    "jei": "*"
+  }
+}

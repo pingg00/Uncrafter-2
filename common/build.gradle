@@ -1,0 +1,23 @@
+plugins {
+    id 'net.neoforged.moddev'
+}
+
+// Code shared by every loader. It is compiled against plain Minecraft,
+// so any use of a loader API fails here instead of in a later port.
+
+base {
+    archivesName = "${mod_id}-common"
+}
+
+neoForge {
+    neoFormVersion = neo_form_version
+
+    parchment {
+        mappingsVersion = parchment_mappings_version
+        minecraftVersion = parchment_minecraft_version
+    }
+}
+
+dependencies {
+    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+}

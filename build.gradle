@@ -1,0 +1,34 @@
+tasks.named('wrapper', Wrapper).configure {
+    distributionType = Wrapper.DistributionType.BIN
+}
+
+subprojects {
+    apply plugin: 'java-library'
+
+    version = mod_version
+    group = mod_group_id
+
+    java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+    repositories {
+        maven { name = 'Jared maven'; url = 'https://maven.blamejared.com/' }
+        maven { name = 'ModMaven'; url = 'https://modmaven.dev' }
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+    }
+}
+
+// Builds every enabled loader and collects the release jars in dist/
+tasks.register('buildAll', Sync) {
+    group = 'build'
+    description = 'Builds every enabled loader and puts the jars into dist/'
+    def loaders = subprojects.findAll { it.name != 'common' }
+    dependsOn loaders.collect { "${it.path}:build" }
+    from(loaders.collect { it.layout.buildDirectory.dir('libs') }) {
+        include '*.jar'
+        exclude '*-sources.jar', '*-javadoc.jar'
+    }
+    into layout.projectDirectory.dir('dist')
+}

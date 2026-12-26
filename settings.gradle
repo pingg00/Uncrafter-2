@@ -1,0 +1,26 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        maven { url = 'https://maven.neoforged.net/releases' }
+        maven { url = 'https://maven.fabricmc.net/' }
+        maven { url = 'https://maven.minecraftforge.net/' }
+    }
+    plugins {
+        id 'net.neoforged.moddev' version '2.0.148'
+        id 'fabric-loom' version '1.13-SNAPSHOT'
+        id 'net.minecraftforge.gradle' version '[7.0.3,8)'
+    }
+}
+
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+rootProject.name = 'Uncrafter-2'
+
+include 'common'
+
+// Loaders to build, set in gradle.properties: enabled_loaders=neoforge,fabric,forge
+providers.gradleProperty('enabled_loaders').getOrElse('neoforge').split(',').each {
+    if (!it.isBlank()) include it.trim()
+}

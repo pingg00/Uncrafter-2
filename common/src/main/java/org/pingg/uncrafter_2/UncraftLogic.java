@@ -1,24 +1,28 @@
 package org.pingg.uncrafter_2;
 
-import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Finds the recipes an item can be uncrafted with.
@@ -56,23 +60,21 @@ public final class UncraftLogic {
         }
     }
 
-    public record Result(ResourceLocation recipe, ItemStack source, int consume, List<ItemStack> grid) {
+    public record Result(ResourceKey<Recipe<?>> recipe, ItemStack source, int consume, List<ItemStack> grid) {
         int ingredientCount() {
             return (int) grid.stream().filter(s -> !s.isEmpty()).count();
         }
     }
 
-    public record Entry(ItemStack input, List<List<ItemStack>> grid) {}
-
     private static Map<Item, List<RecipeHolder<?>>> recipesByResult(Level level) {
-        List<RecipeHolder<?>> all = new ArrayList<>(level.getRecipeManager().getRecipes());
-        all.sort(Comparator.comparing(RecipeHolder::id));
+        List<RecipeHolder<?>> all = new ArrayList<>(allRecipes(level));
+        all.sort(Comparator.comparing(h -> h.id().toString()));
 
         Map<Item, List<RecipeHolder<?>>> out = new LinkedHashMap<>();
         for (RecipeHolder<?> holder : all) {
             Recipe<?> recipe = holder.value();
-            if (recipe.isSpecial() || recipe.getType() != RecipeType.CRAFTING) continue;
-            Item result = recipe.getResultItem(level.registryAccess()).getItem();
+            if (recipe.getType() != RecipeType.CRAFTING || !isUncraftable(recipe)) continue;
+            Item result = resultOf(recipe, level).getItem();
             out.computeIfAbsent(result, k -> new ArrayList<>()).add(holder);
         }
         return out;
@@ -81,32 +83,6 @@ public final class UncraftLogic {
     public static List<Result> find(Level level, ItemStack stack, int maxTakes, Trace trace) {
         if (stack.isEmpty()) return List.of();
         return find(level, stack, maxTakes, recipesByResult(level), trace);
-    }
-
-    /** One JEI entry per uncraftable recipe; slots with several materials cycle through them. */
-    public static List<Entry> entries(Level level) {
-        Map<Item, List<RecipeHolder<?>>> recipes = recipesByResult(level);
-        List<Entry> out = new ArrayList<>();
-        for (Item item : recipes.keySet()) {
-            ItemStack probe = new ItemStack(item, item.getDefaultMaxStackSize());
-            Map<ResourceLocation, List<Result>> byRecipe = new LinkedHashMap<>();
-            for (Result result : find(level, probe, 1, recipes, new Trace())) {
-                byRecipe.computeIfAbsent(result.recipe(), k -> new ArrayList<>()).add(result);
-            }
-            for (List<Result> variants : byRecipe.values()) {
-                List<List<ItemStack>> grid = new ArrayList<>();
-                for (int i = 0; i < 9; i++) {
-                    List<ItemStack> options = new ArrayList<>();
-                    for (Result variant : variants) {
-                        ItemStack s = variant.grid().get(i);
-                        if (!s.isEmpty() && options.stream().noneMatch(o -> ItemStack.isSameItemSameComponents(o, s))) options.add(s);
-                    }
-                    grid.add(options);
-                }
-                out.add(new Entry(new ItemStack(item, variants.get(0).consume()), grid));
-            }
-        }
-        return out;
     }
 
     private static List<Result> find(Level level, ItemStack stack, int maxTakes,
@@ -132,7 +108,7 @@ public final class UncraftLogic {
         List<Result> results = new ArrayList<>();
         for (RecipeHolder<?> holder : sameResult) {
             Recipe<?> recipe = holder.value();
-            ItemStack out = recipe.getResultItem(level.registryAccess());
+            ItemStack out = resultOf(recipe, level);
 
             if (hasExtraData(out)) {
                 t.fail(Reason.NO_RECIPE);
@@ -172,14 +148,14 @@ public final class UncraftLogic {
      * would glue the pieces back together, so they are never reversed.
      */
     private static boolean isUnpacking(Recipe<?> recipe, Item item, Map<Item, List<RecipeHolder<?>>> recipes) {
-        List<Ingredient> ingredients = recipe.getIngredients().stream().filter(i -> !i.isEmpty()).toList();
+        List<Ingredient> ingredients = ingredientsOf(recipe);
         if (ingredients.size() == 1) return true;
 
         ItemStack piece = new ItemStack(item);
         for (Ingredient ingredient : ingredients) {
-            for (ItemStack source : ingredient.getItems()) {
+            for (ItemStack source : itemsOf(ingredient)) {
                 for (RecipeHolder<?> holder : recipes.getOrDefault(source.getItem(), List.of())) {
-                    List<Ingredient> needed = holder.value().getIngredients().stream().filter(i -> !i.isEmpty()).toList();
+                    List<Ingredient> needed = ingredientsOf(holder.value());
                     if (!needed.isEmpty() && needed.stream().allMatch(i -> i.test(piece))) return true;
                 }
             }
@@ -190,9 +166,9 @@ public final class UncraftLogic {
     /** Recipes that only recolor an item (any bed + dye -> white bed) are never reversed. */
     private static boolean isRecolor(Recipe<?> recipe, ItemStack out) {
         String kind = kindOf(out.getItem());
-        for (Ingredient ingredient : recipe.getIngredients()) {
-            ItemStack[] options = ingredient.getItems();
-            if (options.length < 2) continue;
+        for (Ingredient ingredient : ingredientsOf(recipe)) {
+            List<ItemStack> options = itemsOf(ingredient);
+            if (options.size() < 2) continue;
             for (ItemStack option : options) {
                 if (option.getItem() != out.getItem() && kindOf(option.getItem()).equals(kind)) return true;
             }
@@ -226,23 +202,19 @@ public final class UncraftLogic {
      * items (any stone, any planks) gives one layout per item; every other ingredient uses its first item.
      */
     private static List<List<ItemStack>> layouts(Recipe<?> recipe, ItemStack out, Trace t) {
-        NonNullList<Ingredient> ingredients = recipe.getIngredients();
-        boolean shaped = recipe instanceof ShapedRecipe;
-        int width = shaped ? ((ShapedRecipe) recipe).getWidth() : 3;
-        if ((shaped && (width > 3 || ((ShapedRecipe) recipe).getHeight() > 3)) || (!shaped && ingredients.size() > 9)) {
+        List<Optional<Ingredient>> recipeGrid = gridOf(recipe);
+        if (recipeGrid == null) {
             t.fail(Reason.NO_RECIPE);
             return List.of();
         }
 
         List<List<ItemStack>> slotOptions = new ArrayList<>();
         for (int i = 0; i < 9; i++) slotOptions.add(List.of());
-        for (int i = 0; i < ingredients.size(); i++) {
-            Ingredient ingredient = ingredients.get(i);
+        for (int slot = 0; slot < 9; slot++) {
+            Optional<Ingredient> ingredient = recipeGrid.get(slot);
             if (ingredient.isEmpty()) continue;
-            List<ItemStack> options = usableItems(ingredient, out, t);
+            List<ItemStack> options = usableItems(ingredient.get(), out, t);
             if (options.isEmpty()) return List.of();
-            int slot = shaped ? (i / width) * 3 + (i % width) : i;
-            if (slot >= 9) return List.of();
             slotOptions.set(slot, options);
         }
         if (slotOptions.stream().allMatch(List::isEmpty)) {
@@ -284,14 +256,13 @@ public final class UncraftLogic {
         int seen = 0, isResult = 0, hasData = 0, hasRemainder = 0;
         List<ItemStack> usable = new ArrayList<>();
 
-        for (ItemStack option : ingredient.getItems()) {
-            if (option.isEmpty()) continue;
+        for (ItemStack option : itemsOf(ingredient)) {
             seen++;
             if (option.getItem() == out.getItem()) {
                 isResult++;
             } else if (hasExtraData(option)) {
                 hasData++;
-            } else if (option.getItem().hasCraftingRemainingItem()) {
+            } else if (hasRemainder(option)) {
                 hasRemainder++;
             } else if (usable.stream().noneMatch(u -> u.getItem() == option.getItem())) {
                 usable.add(option);
@@ -331,8 +302,8 @@ public final class UncraftLogic {
         List<ItemStack> taken = grid.stream().filter(s -> !s.isEmpty()).toList();
         for (RecipeHolder<?> holder : sameResult) {
             Recipe<?> recipe = holder.value();
-            if (recipe.getResultItem(level.registryAccess()).getCount() <= consume) continue;
-            List<Ingredient> needed = recipe.getIngredients().stream().filter(i -> !i.isEmpty()).toList();
+            if (resultOf(recipe, level).getCount() <= consume) continue;
+            List<Ingredient> needed = ingredientsOf(recipe);
             if (!needed.isEmpty() && needed.size() <= maxTakes && canAssemble(needed, taken, new boolean[taken.size()], 0)) {
                 return true;
             }
@@ -349,5 +320,53 @@ public final class UncraftLogic {
             used[i] = false;
         }
         return false;
+    }
+
+    // Everything below talks to the Minecraft recipe API, which changes between game versions.
+
+    private static Collection<RecipeHolder<?>> allRecipes(Level level) {
+        return ((ServerLevel) level).recipeAccess().getRecipes();
+    }
+
+    private static boolean isUncraftable(Recipe<?> recipe) {
+        return recipe instanceof ShapedRecipe || recipe instanceof ShapelessRecipe;
+    }
+
+    private static ItemStack resultOf(Recipe<?> recipe, Level level) {
+        if (recipe instanceof ShapedRecipe shaped) return shaped.assemble(CraftingInput.EMPTY, level.registryAccess());
+        if (recipe instanceof ShapelessRecipe shapeless) return shapeless.assemble(CraftingInput.EMPTY, level.registryAccess());
+        return ItemStack.EMPTY;
+    }
+
+    private static List<Ingredient> ingredientsOf(Recipe<?> recipe) {
+        if (recipe instanceof ShapedRecipe shaped) return shaped.getIngredients().stream().flatMap(Optional::stream).toList();
+        if (recipe instanceof ShapelessRecipe shapeless) return shapeless.placementInfo().ingredients();
+        return List.of();
+    }
+
+    /** The recipe as nine grid slots, or null when it does not fit a 3x3 grid. */
+    private static List<Optional<Ingredient>> gridOf(Recipe<?> recipe) {
+        List<Optional<Ingredient>> grid = new ArrayList<>();
+        for (int i = 0; i < 9; i++) grid.add(Optional.empty());
+
+        if (recipe instanceof ShapedRecipe shaped) {
+            int width = shaped.getWidth();
+            if (width > 3 || shaped.getHeight() > 3) return null;
+            List<Optional<Ingredient>> ingredients = shaped.getIngredients();
+            for (int i = 0; i < ingredients.size(); i++) grid.set((i / width) * 3 + (i % width), ingredients.get(i));
+            return grid;
+        }
+        List<Ingredient> ingredients = ingredientsOf(recipe);
+        if (ingredients.isEmpty() || ingredients.size() > 9) return null;
+        for (int i = 0; i < ingredients.size(); i++) grid.set(i, Optional.of(ingredients.get(i)));
+        return grid;
+    }
+
+    private static List<ItemStack> itemsOf(Ingredient ingredient) {
+        return ingredient.items().map(ItemStack::new).toList();
+    }
+
+    private static boolean hasRemainder(ItemStack stack) {
+        return !stack.getItem().getCraftingRemainder().isEmpty();
     }
 }

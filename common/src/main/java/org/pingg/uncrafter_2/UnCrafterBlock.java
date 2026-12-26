@@ -17,12 +17,12 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 public class UnCrafterBlock extends Block {
     public static final MapCodec<UnCrafterBlock> CODEC = simpleCodec(UnCrafterBlock::new);
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
 
     public UnCrafterBlock(Properties properties) {
         super(properties);
@@ -69,7 +69,7 @@ public class UnCrafterBlock extends Block {
     @Override
     public InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
                                             Player player, BlockHitResult hit) {
-        if (level.isClientSide) return InteractionResult.SUCCESS;
+        if (level.isClientSide()) return InteractionResult.SUCCESS;
         player.openMenu(new SimpleMenuProvider(
                 (id, inv, p) -> new UnCrafterMenu(menuType(), id, inv, ContainerLevelAccess.create(level, pos), maxTakes()),
                 title()));

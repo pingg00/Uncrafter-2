@@ -9,16 +9,12 @@
   "environment": "*",
   "entrypoints": {
     "main": ["org.pingg.uncrafter_2.fabric.UncrafterFabric"],
-    "client": ["org.pingg.uncrafter_2.fabric.UncrafterFabricClient"],
-    "jei_mod_plugin": ["org.pingg.uncrafter_2.jei.UncrafterJeiPlugin"]
+    "client": ["org.pingg.uncrafter_2.fabric.UncrafterFabricClient"]
   },
   "depends": {
     "fabricloader": ">=${fabric_loader_version}",
     "fabric-api": "*",
     "minecraft": "~${minecraft_version}",
     "java": ">=21"
-  },
-  "suggests": {
-    "jei": "*"
   }
 }

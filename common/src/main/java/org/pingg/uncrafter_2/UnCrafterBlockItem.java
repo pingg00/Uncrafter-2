@@ -6,9 +6,10 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.block.Block;
 
-import java.util.List;
+import java.util.function.Consumer;
 
 public class UnCrafterBlockItem extends BlockItem {
     private final int takes;
@@ -25,12 +26,13 @@ public class UnCrafterBlockItem extends BlockItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("tooltip.uncrafter_2.description").withStyle(ChatFormatting.GRAY));
-        tooltip.add((takes > 1
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display,
+                                Consumer<Component> tooltip, TooltipFlag flag) {
+        tooltip.accept(Component.translatable("tooltip.uncrafter_2.description").withStyle(ChatFormatting.GRAY));
+        tooltip.accept((takes > 1
                 ? Component.translatable("tooltip.uncrafter_2.take_up_to", takes)
                 : Component.translatable("tooltip.uncrafter_2.take_one")).withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.uncrafter_2.recipes").withStyle(ChatFormatting.DARK_GRAY));
-        tooltip.add(Component.translatable("tooltip.uncrafter_2.hint").withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.accept(Component.translatable("tooltip.uncrafter_2.recipes").withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.accept(Component.translatable("tooltip.uncrafter_2.hint").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

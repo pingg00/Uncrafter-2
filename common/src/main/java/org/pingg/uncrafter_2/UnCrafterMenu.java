@@ -153,7 +153,7 @@ public class UnCrafterMenu extends AbstractContainerMenu {
 
     @Override
     public void broadcastChanges() {
-        if (!owner.level().isClientSide) {
+        if (!owner.level().isClientSide()) {
             xpCost.set(ModContent.config().xpLevels());
             lossPercent.set(ModContent.config().lossPercent());
         }
@@ -169,7 +169,7 @@ public class UnCrafterMenu extends AbstractContainerMenu {
     /** Rebuilds the variant list for the input item, keeping the player's choice for the same item. */
     private void refreshVariants() {
         access.execute((level, pos) -> {
-            if (level.isClientSide) return;
+            if (level.isClientSide()) return;
             ItemStack in = input.getItem(0);
             UncraftLogic.Trace trace = new UncraftLogic.Trace();
             boolean sameItem = !in.isEmpty() && in.getItem() == lastItem;
@@ -395,13 +395,13 @@ public class UnCrafterMenu extends AbstractContainerMenu {
     @Override
     public void clicked(int slotId, int button, ClickType clickType, Player player) {
         if (slotId >= VARIANT_START && slotId < VARIANT_END) {
-            if (!player.level().isClientSide && player == owner && clickType == ClickType.PICKUP) {
+            if (!player.level().isClientSide() && player == owner && clickType == ClickType.PICKUP) {
                 selectVariant(scrollRow.get() * VARIANT_COLS + slotId - VARIANT_START);
             }
             return;
         }
         if (slotId >= PREVIEW_START && slotId < PREVIEW_END) {
-            if (!player.level().isClientSide) takeIngredient(slotId, button, clickType, player);
+            if (!player.level().isClientSide()) takeIngredient(slotId, button, clickType, player);
             return;
         }
         super.clicked(slotId, button, clickType, player);
@@ -419,7 +419,7 @@ public class UnCrafterMenu extends AbstractContainerMenu {
 
     private void award(String name) {
         if (!(owner instanceof ServerPlayer sp)) return;
-        AdvancementHolder holder = sp.server.getAdvancements().get(ModContent.id(name));
+        AdvancementHolder holder = sp.level().getServer().getAdvancements().get(ModContent.id(name));
         if (holder != null) sp.getAdvancements().award(holder, "uncraft");
     }
 
@@ -523,7 +523,7 @@ public class UnCrafterMenu extends AbstractContainerMenu {
     @Override
     public void removed(Player player) {
         super.removed(player);
-        if (player.level().isClientSide) return;
+        if (player.level().isClientSide()) return;
         giveRemainingTakes(player);
         access.execute((level, pos) -> clearContainer(player, input));
     }

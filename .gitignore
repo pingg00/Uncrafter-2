@@ -22,8 +22,7 @@ crash-reports/
 *.ipr
 out/
 !**/src/**/out/
-# Shared run configurations stay in the repository
-!.run/
+.run/
 
 ### Eclipse ###
 .apt_generated
@@ -50,3 +49,7 @@ desktop.ini
 local.properties
 .env
 *.keystore
+
+### Local helper scripts (kept on the developer's computer only) ###
+*.bat
+!gradlew.bat

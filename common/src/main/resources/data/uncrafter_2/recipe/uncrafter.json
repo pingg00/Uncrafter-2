@@ -7,12 +7,15 @@
     "KCK"
   ],
   "key": {
-    "#": { "item": "minecraft:diamond" },
-    "o": { "item": "minecraft:amethyst_shard" },
-    "D": { "item": "minecraft:dark_prismarine" },
-    "E": { "item": "minecraft:ender_eye" },
-    "K": { "item": "minecraft:copper_block" },
-    "C": { "item": "minecraft:crying_obsidian" }
+    "#": "minecraft:diamond",
+    "o": "minecraft:amethyst_shard",
+    "D": "minecraft:dark_prismarine",
+    "E": "minecraft:ender_eye",
+    "K": "minecraft:copper_block",
+    "C": "minecraft:crying_obsidian"
   },
-  "result": { "id": "uncrafter_2:uncrafter", "count": 1 }
+  "result": {
+    "id": "uncrafter_2:uncrafter",
+    "count": 1
+  }
 }
